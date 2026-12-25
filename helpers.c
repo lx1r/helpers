@@ -31,8 +31,8 @@ static inline void *reserve_ext(size_t cap, size_t entry_sz)
 	return ptr;
 }
 
-static ssize_t try_insert(void *ptr, struct ___entry_meta *meta, void *entry,
-			  void *key_ptr, bool update)
+static ssize_t try_insert(void *ptr, struct ___entry_meta *meta,
+			  const void *entry, const void *key_ptr, bool update)
 {
 	size_t cap = len(ptr);
 	if (!cap)
@@ -83,7 +83,7 @@ void *___rehash(void *old_ptr, struct ___entry_meta *meta, size_t new_cap)
 }
 
 ssize_t ___insert(void **pptr, struct ___entry_meta *meta,
-		  void *entry, void *key_ptr, bool update)
+		  const void *entry, const void *key_ptr, bool update)
 {
 	void *ptr = *pptr;
 	do {

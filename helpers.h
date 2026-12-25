@@ -395,7 +395,7 @@ void *___rehash(void *old_ptr, struct ___entry_meta *meta, size_t new_cap);
 })
 
 ssize_t ___insert(void **pptr, struct ___entry_meta *meta,
-		  void *entry, void *key_ptr, bool update);
+		  const void *entry, const void *key_ptr, bool update);
 
 /**
  * @fn bool delete(entry(ktype, vtype) **pptr, vtype *ref);
@@ -446,7 +446,7 @@ bool ___delete(void **pptr, struct ___entry_meta *meta, void *value_ptr);
 extern ssize_t ___lookups;
 extern ssize_t ___lookup_probes;
 
-static inline ssize_t ___lookup(void **pptr, struct ___entry_meta *meta, void *key_ptr)
+static inline ssize_t ___lookup(void **pptr, struct ___entry_meta *meta, const void *key_ptr)
 {
 	void *ptr = *pptr;
 	size_t cap = len(ptr);
