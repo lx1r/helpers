@@ -44,7 +44,6 @@ static ssize_t try_insert(void *ptr, struct ___entry_meta *meta,
 	do {
 		bool found = false;
 		if (!___inuse_test(ptr, slot)) {
-			__builtin_memcpy(___entry(ptr, slot), entry, meta->entry_sz);
 			___inuse_set(ptr, slot);
 			found = true;
 		} else if (key_ptr && meta->cmp(___key(___entry(ptr, slot)),
