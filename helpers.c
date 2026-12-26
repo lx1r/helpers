@@ -42,15 +42,19 @@ static ssize_t try_insert(void *ptr, struct ___entry_meta *meta,
 	ssize_t end = (slot + cap/2) % cap; /* force rehash */
 
 	do {
+		bool found = false;
 		if (!___inuse_test(ptr, slot)) {
 			__builtin_memcpy(___entry(ptr, slot), entry, meta->entry_sz);
 			___inuse_set(ptr, slot);
-			return slot;
+			found = true;
 		} else if (key_ptr && meta->cmp(___key(___entry(ptr, slot)),
 						key_ptr, meta->key_sz) == 0) {
-			if (update)
-				__builtin_memcpy(___entry(ptr, slot), entry, meta->entry_sz);
-			/* EEXIST */
+			if (!update)
+				return slot; /* EEXIST */
+			found = true;
+		}
+		if (found) {
+			__builtin_memcpy(___entry(ptr, slot), entry, meta->entry_sz);
 			return slot;
 		}
 		slot = (slot + 1) % cap;
@@ -71,10 +75,11 @@ void *___rehash(void *old_ptr, struct ___entry_meta *meta, size_t new_cap)
 
 	for (ssize_t slot = 0; slot < old_len; slot++) {
 		if (___inuse_test(old_ptr, slot)) {
-			ssize_t ret = try_insert(new_ptr, meta, ___entry(old_ptr, slot), NULL, false);
-			if (ret == -1) {
+			ssize_t ret = try_insert(new_ptr, meta, ___entry(old_ptr, slot),
+						 NULL /* excludes EEXIST */, false);
+			if (ret == -1) { /* if ENOSPC */
 				free(new_ptr);
-				return old_ptr; /* ENOSPC */
+				return old_ptr;
 			}
 		}
 	}
