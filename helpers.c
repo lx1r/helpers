@@ -62,7 +62,8 @@ ssize_t ___insert(void **pptr, struct ___entry_meta *meta, const void *entry, bo
 	void *ptr = *pptr;
 	do {
 		bool inuse;
-		ssize_t slot = ___lookup(ptr, meta, ___key(entry), MIN_CAP, &inuse);
+		ssize_t slot = ___lookup(ptr, meta, ___key(entry),
+					 MIN_CAP /* force rehash */, &inuse);
 		if (slot >= 0) {
 			if (!inuse)
 				___inuse_set(ptr, slot);
@@ -73,7 +74,7 @@ ssize_t ___insert(void **pptr, struct ___entry_meta *meta, const void *entry, bo
 			return slot; /* EEXIST */
 		}
 
-		/* ENOSPC */
+		/* if ENOSPC */
 		ptr = ___rehash(ptr, meta, 2 * len(ptr));
 		if (ptr)
 			*pptr = ptr;

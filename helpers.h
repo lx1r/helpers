@@ -412,7 +412,8 @@ static inline ssize_t ___lookup(const void *ptr, const struct ___entry_meta *met
 			*inuse_ptr = inuse;
 		if (!inuse)
 			return slot; /* ENOENT */
-		if (inuse_ptr && meta->cmp(___key(___entry(ptr, slot)), key_ptr, meta->key_sz) == 0)
+		if (inuse_ptr && meta->cmp(___key(___entry(ptr, slot)),
+					   key_ptr, meta->key_sz) == 0)
 			return slot; /* EEXIST */
 		slot = (slot + 1) % cap;
 	} while (slot != end);
