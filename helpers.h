@@ -64,21 +64,21 @@ static inline void ___zfree(void *ptr)
 	*pptr = NULL;
 }
 
-#define ___cap_sz(ptr) malloc_usable_size(ptr) /* assume sizeof(size_t) alignment */
+#define ___cap_sz(ptr) malloc_usable_size((void *)(ptr)) /* assume sizeof(size_t) alignment */
 
 struct ___meta {
 	size_t len:__SIZE_WIDTH__ - 1;
 	size_t ext:1;
 };
 
-static inline struct ___meta *___meta(void *ptr)
+static inline struct ___meta *___meta(const void *ptr)
 {
-	return ptr + ___cap_sz(ptr) - sizeof(struct ___meta);
+	return (void *)ptr + ___cap_sz(ptr) - sizeof(struct ___meta);
 }
 
 #define ___inuse_sz(len) (((((len) - 1) / __LONG_WIDTH__) + 1) * __SIZEOF_LONG__)
 
-static inline unsigned long *___inuse_bits(void *ptr)
+static inline unsigned long *___inuse_bits(const void *ptr)
 {
 	struct ___meta *meta = ___meta(ptr);
 	if (!meta->ext)
@@ -108,7 +108,7 @@ static inline bool ___inuse_static(const void *ptr __attribute__((__unused__)),
 
 static inline bool ___inuse_dynamic(void *ptr, ssize_t slot)
 {
-	struct ___meta *meta = ___meta(ptr);
+	const struct ___meta *meta = ___meta(ptr);
 
 	return !meta->ext || ___inuse_test(ptr, slot);
 }
@@ -140,7 +140,7 @@ size_t ___static_len(const void *ptr __attribute__((__unused__)), size_t entry_s
 }
 
 static inline __attribute__((pure))
-size_t ___dynamic_len(void *ptr, size_t entry_sz __attribute__((__unused__)),
+size_t ___dynamic_len(const void *ptr, size_t entry_sz __attribute__((__unused__)),
 		      size_t sz __attribute__((__unused__)))
 {
 	if (!ptr)
@@ -273,11 +273,8 @@ static inline void ___zvfree(void *ptr)
 #define ___typeof_key(pptr) typeof((*(pptr))->key)
 #define ___typeof_value(pptr) typeof((*(pptr))->value)
 
-#define ___typed_key_ptr(pptr, slot) \
-	((slot) != -1) ? &(*(pptr))[slot].key : (___typeof_key(pptr) *)NULL;
-
-#define ___typed_value_ptr(pptr, slot) \
-	((slot) != -1) ? &(*(pptr))[slot].value : (___typeof_value(pptr) *)NULL;
+#define ___typed_value_ptr(pptr, slot, inuse) \
+	((slot) != -1 && (inuse)) ? &(*(pptr))[slot].value : (___typeof_value(pptr) *)NULL;
 
 #define ___key(entry) (entry)
 #define ___entry(ptr, slot) ((ptr) + (slot)*meta->entry_sz)
@@ -389,13 +386,11 @@ void *___rehash(void *old_ptr, struct ___entry_meta *meta, size_t new_cap);
 
 #define ___insert_entry(pptr, update, ...) ({\
 	typeof(**(pptr)) entry_ = __VA_ARGS__;\
-	ssize_t slot_ = ___insert((void **)pptr, ___entry_meta(pptr), &entry_,\
-				  &entry_.key, update);\
-	___typed_value_ptr(pptr, slot_);\
+	ssize_t slot_ = ___insert((void **)pptr, ___entry_meta(pptr), &entry_, update);\
+	___typed_value_ptr(pptr, slot_, true);\
 })
 
-ssize_t ___insert(void **pptr, struct ___entry_meta *meta,
-		  const void *entry, const void *key_ptr, bool update);
+ssize_t ___insert(void **pptr, struct ___entry_meta *meta, const void *entry, bool update);
 
 /**
  * @fn bool delete(entry(ktype, vtype) **pptr, vtype *ref);
@@ -429,9 +424,10 @@ bool ___delete(void **pptr, struct ___entry_meta *meta, void *value_ptr);
  * if the key doesn't exist NULL pointer will be returned.
  */
 #define lookup(pptr, ...) ({\
+	bool inuse_;\
 	___typeof_key(pptr) key_ = __VA_ARGS__;\
-	ssize_t slot_ = ___lookup((void **)pptr, ___entry_meta(pptr), &key_);\
-	___typed_value_ptr(pptr, slot_);\
+	ssize_t slot_ = ___lookup(*(pptr), ___entry_meta(pptr), &key_, 0, &inuse_);\
+	___typed_value_ptr(pptr, slot_, inuse_);\
 })
 
 #ifdef LOOKUP_STAT
@@ -446,27 +442,30 @@ bool ___delete(void **pptr, struct ___entry_meta *meta, void *value_ptr);
 extern ssize_t ___lookups;
 extern ssize_t ___lookup_probes;
 
-static inline ssize_t ___lookup(void **pptr, struct ___entry_meta *meta, const void *key_ptr)
+static inline ssize_t ___lookup(const void *ptr, const struct ___entry_meta *meta,
+				const void *key_ptr, int steps, bool *inuse_ptr)
 {
-	void *ptr = *pptr;
 	size_t cap = len(ptr);
 	if (!cap)
 		return -1;
 
 	ssize_t slot = meta->hash(key_ptr, meta->key_sz) % cap;
-	ssize_t end = slot;
+	ssize_t end = (slot + steps) % cap;
 
 	___lookup_inc();
 	do {
 		___lookup_probe_inc();
-		if (!___inuse_test(ptr, slot))
-			break;
-		else if (meta->cmp(___key(___entry(ptr, slot)), key_ptr, meta->key_sz) == 0)
-			return slot;
+		bool inuse = ___inuse_test(ptr, slot);
+		if (inuse_ptr)
+			*inuse_ptr = inuse;
+		if (!inuse)
+			return slot; /* ENOENT */
+		if (inuse_ptr && meta->cmp(___key(___entry(ptr, slot)), key_ptr, meta->key_sz) == 0)
+			return slot; /* EEXIST */
 		slot = (slot + 1) % cap;
 	} while (slot != end);
 
-	return -1;
+	return -1; /* ENOSPC */
 }
 
 /*

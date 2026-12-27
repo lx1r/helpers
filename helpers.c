@@ -1,6 +1,6 @@
 #include "helpers.h"
 
-#define INITIAL_CAP 64
+#define MIN_CAP 64
 
 void *___extend(void *old_ptr, size_t new_len, size_t entry_sz)
 {
@@ -8,7 +8,7 @@ void *___extend(void *old_ptr, size_t new_len, size_t entry_sz)
 	size_t old_cap = old_ptr ? (___cap_sz(old_ptr) - sizeof(struct ___meta)) / entry_sz : 0;
 
 	if (new_len > old_cap) {
-		size_t new_cap = (new_len + new_len/4 + (INITIAL_CAP - 1)) & ~(INITIAL_CAP - 1);
+		size_t new_cap = (new_len + new_len/4 + (MIN_CAP - 1)) & ~(MIN_CAP - 1);
 		new_ptr = realloc(old_ptr, new_cap*entry_sz + sizeof(struct ___meta));
 	}
 	if (new_ptr) {
@@ -31,42 +31,11 @@ static inline void *reserve_ext(size_t cap, size_t entry_sz)
 	return ptr;
 }
 
-static ssize_t try_insert(void *ptr, struct ___entry_meta *meta,
-			  const void *entry, const void *key_ptr, bool update)
-{
-	size_t cap = len(ptr);
-	if (!cap)
-		return -1; /* ENOSPC */;
-
-	ssize_t slot = meta->hash(___key(entry), meta->key_sz) % cap;
-	ssize_t end = (slot + cap/2) % cap; /* force rehash */
-
-	do {
-		bool found = false;
-		if (!___inuse_test(ptr, slot)) {
-			___inuse_set(ptr, slot);
-			found = true;
-		} else if (key_ptr && meta->cmp(___key(___entry(ptr, slot)),
-						key_ptr, meta->key_sz) == 0) {
-			if (!update)
-				return slot; /* EEXIST */
-			found = true;
-		}
-		if (found) {
-			__builtin_memcpy(___entry(ptr, slot), entry, meta->entry_sz);
-			return slot;
-		}
-		slot = (slot + 1) % cap;
-	} while (slot != end);
-
-	return -1; /* ENOSPC */
-}
-
 void *___rehash(void *old_ptr, struct ___entry_meta *meta, size_t new_cap)
 {
 	size_t old_len = len(old_ptr);
 	if (!new_cap)
-		new_cap = INITIAL_CAP;
+		new_cap = MIN_CAP;
 
 	void *new_ptr = reserve_ext(new_cap, meta->entry_sz);
 	if (!new_ptr)
@@ -74,33 +43,38 @@ void *___rehash(void *old_ptr, struct ___entry_meta *meta, size_t new_cap)
 
 	for (ssize_t slot = 0; slot < old_len; slot++) {
 		if (___inuse_test(old_ptr, slot)) {
-			ssize_t ret = try_insert(new_ptr, meta, ___entry(old_ptr, slot),
-						 NULL /* excludes EEXIST */, false);
-			if (ret == -1) { /* if ENOSPC */
+			const void *entry = ___entry(old_ptr, slot);
+			ssize_t slot = ___lookup(new_ptr, meta, ___key(entry), 0, NULL /* w/o EEXIST */);
+			if (slot == -1) { /* if ENOSPC */
 				free(new_ptr);
 				return old_ptr;
 			}
+			___inuse_set(new_ptr, slot);
+			__builtin_memcpy(___entry(new_ptr, slot), entry, meta->entry_sz);
 		}
 	}
 	free(old_ptr);
 	return new_ptr;
 }
 
-ssize_t ___insert(void **pptr, struct ___entry_meta *meta,
-		  const void *entry, const void *key_ptr, bool update)
+ssize_t ___insert(void **pptr, struct ___entry_meta *meta, const void *entry, bool update)
 {
 	void *ptr = *pptr;
 	do {
-		ssize_t slot = try_insert(ptr, meta, entry, key_ptr, update);
-		if (slot >= 0)
-			return slot;
+		bool inuse;
+		ssize_t slot = ___lookup(ptr, meta, ___key(entry), MIN_CAP, &inuse);
+		if (slot >= 0) {
+			if (!inuse)
+				___inuse_set(ptr, slot);
+			if (!inuse || update) {
+				__builtin_memcpy(___entry(ptr, slot), entry, meta->entry_sz);
+				return slot;
+			}
+			return slot; /* EEXIST */
+		}
 
-		int factor = 2;
-		do {
-			ptr = ___rehash(ptr, meta, factor * len(ptr));
-			factor++;
-		} while (ptr == *pptr);
-
+		/* ENOSPC */
+		ptr = ___rehash(ptr, meta, 2 * len(ptr));
 		if (ptr)
 			*pptr = ptr;
 	} while (ptr);

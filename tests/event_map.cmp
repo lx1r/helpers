@@ -336,6 +336,7 @@ registered event 7030 count=329
 registered event 61372 count=330
 registered event 9508 count=331
 registered event 31168 count=332
+rehash cap=800 load_factor=0.8325
 registered event 24185 count=333
 registered event 37227 count=334
 registered event 4962 count=335
@@ -643,6 +644,7 @@ registered event 40097 count=634
 registered event 16058 count=635
 event 19496 already registered
 registered event 58996 count=636
+rehash cap=1600 load_factor=0.7963
 registered event 61156 count=637
 registered event 60762 count=638
 registered event 55233 count=639
@@ -1275,6 +1277,7 @@ registered event 62479 count=1251
 registered event 3930 count=1252
 registered event 813 count=1253
 registered event 48414 count=1254
+rehash cap=3200 load_factor=0.7844
 registered event 6687 count=1255
 registered event 64289 count=1256
 registered event 29078 count=1257
@@ -2642,6 +2645,7 @@ event 56408 already registered
 registered event 7029 count=2576
 registered event 47698 count=2577
 registered event 31404 count=2578
+rehash cap=6400 load_factor=0.8059
 registered event 51990 count=2579
 registered event 14102 count=2580
 registered event 34488 count=2581
@@ -4905,6 +4909,7 @@ registered event 4728 count=4730
 registered event 39118 count=4731
 registered event 12335 count=4732
 registered event 33501 count=4733
+rehash cap=12800 load_factor=0.7397
 registered event 36616 count=4734
 event 26128 already registered
 registered event 56942 count=4735
@@ -28529,4 +28534,5 @@ found event 13154 count=9261
 len(event_map)=12800
 count(event_map)=8105
 len(event_list)=9262
-lookup_probes=1.8398
+lookup_probes=1.8397
+max_load_factor=0.8325
