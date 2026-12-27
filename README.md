@@ -8,24 +8,6 @@ The library provides C generic helpers for
 * [Converting a list of built-in type variables to a string](#string-conversion)
 * [Tokenizing a string into a list of variables of built-in types](#string-tokenization)
 
-### Pointers with scope lifetime
-
----
-`type ptr(var);`
-
-An automatic pointer that invokes `free()` when leaving the scope.
-
-* `type` - pointer type
-* `var` - variable name
-
----
-`pptr(var);`
-
-An automatic pointer to an array of pointers that invokes `vfree()` when leaving the scope.
-
-* `type` - pointer type
-* `var` - variable name
-
 ### Array helpers
 
 ---
@@ -74,13 +56,6 @@ Changes the size of a dynamic array.
 
 **Returns:** Index in the array from which it is extended or `-1`
 if something went wrong.
-
----
-`void vfree(type **ptr);`
-
-Releases allocated memory for each element of a dynamic array.
-
-* `ptr` - pointer to the dynamic array, may be any type
 
 ### Associative arrays
 
@@ -276,4 +251,38 @@ to a dynamic array.
 * `pptr` - pointer to a list to assign token values to
 
 Tokens will be converted to the target type before assignment.
+
+### Pointers with scope lifetime
+
+---
+`type ptr(var, void (*func)(type **) = zfree);`
+
+An automatic pointer that invokes `func(&var)` when leaving the scope.
+
+* `type` - pointer type
+* `var` - variable name
+* `func` - cleanup function
+
+---
+`void zfree(type **pptr);`
+
+Releases array memory and sets pointer to the array to `NULL`.
+
+* `pptr` - pointer to the dynamic array, may be any type
+
+---
+`pptr(var, void (*func)(type ***) = zvfree);`
+
+An automatic pointer to an array of pointers that invokes `func(&var)` when leaving the scope.
+
+* `type` - pointer type
+* `var` - variable name
+* `func` - cleanup function
+
+---
+`void zvfree(type ***ppptr);`
+
+Release each element of an array of pointers, releases array memory and sets pointer to the array to `NULL`.
+
+* `ppptr` - pointer to the dynamic array of pointers, may be any type
 

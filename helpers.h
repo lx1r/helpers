@@ -32,38 +32,6 @@
 #include <stdbool.h>
 #include <malloc.h>
 
-/*
- * ### Pointers with scope lifetime
- */
-
-/**
- * @type type ptr(var);
- *
- * @brief An automatic pointer that invokes `free()` when leaving the scope.
- *
- * @param type pointer type
- * @param var variable name
- */
-#define ptr(var) *__attribute__((__cleanup__(___zfree))) var
-
-/**
- * @type pptr(var);
- *
- * @brief An automatic pointer to an array of pointers that invokes `vfree()` when leaving the scope.
- *
- * @param type pointer type
- * @param var variable name
- */
-#define pptr(var) **__attribute__((__cleanup__(___zvfree))) var
-
-static inline void ___zfree(void *ptr)
-{
-	void **pptr = ptr;
-
-	free(*pptr);
-	*pptr = NULL;
-}
-
 #define ___cap_sz(ptr) malloc_usable_size((void *)(ptr)) /* assume sizeof(size_t) alignment */
 
 struct ___meta {
@@ -227,27 +195,11 @@ size_t ___dynamic_len(const void *ptr, size_t entry_sz __attribute__((__unused__
 
 void *___extend(void *old_ptr, size_t new_len, size_t entry_sz);
 
-/**
- * @fn void vfree(type **ptr);
- *
- * @brief Releases allocated memory for each element of a dynamic array.
- *
- * @param ptr pointer to the dynamic array, may be any type
- */
-#define vfree(ptr) ___vfree((void **)(ptr))
-
 static inline void ___vfree(void **pptr)
 {
 	foreach (p, pptr)
 		free(*p);
 	free(pptr);
-}
-
-static inline void ___zvfree(void *ptr)
-{
-	void ***ppptr = ptr;
-	___vfree(*ppptr);
-	*ppptr = NULL;
 }
 
 /*
@@ -788,6 +740,79 @@ char *___get_tok(const char *str, const char *sep, const char **next);
 		free(tok_);\
 	}\
 })
+
+/*
+ * ### Pointers with scope lifetime
+ */
+
+/**
+ * @type type ptr(var, void (*func)(type **) = zfree);
+ *
+ * @brief An automatic pointer that invokes `func(&var)` when leaving the scope.
+ *
+ * @param type pointer type
+ * @param var variable name
+ * @param func cleanup function
+ */
+
+#define ptr(var, ...) \
+	___apply(___ptr, ___narg(__VA_ARGS__))(var, ##__VA_ARGS__)
+
+#define ___ptr0(var) ___ptr1(var, ___zfree)
+
+#define ___ptr1(var, func) *__attribute__((__cleanup__(func))) var
+
+/**
+ * @fn void zfree(type **pptr);
+ *
+ * @brief Releases array memory and sets pointer to the array to `NULL`.
+ *
+ * @param pptr pointer to the dynamic array, may be any type
+ */
+#define zfree(pptr) ___zfree((void **)(pptr))
+
+static inline void ___zfree(void *ptr)
+{
+	void **pptr = ptr;
+
+	free(*pptr);
+	*pptr = NULL;
+}
+
+/**
+ * @type pptr(var, void (*func)(type ***) = zvfree);
+ *
+ * @brief An automatic pointer to an array of pointers that invokes `func(&var)` when leaving the scope.
+ *
+ * @param type pointer type
+ * @param var variable name
+ * @param func cleanup function
+ */
+#define pptr(var, ...) \
+	___apply(___pptr, ___narg(__VA_ARGS__))(var, ##__VA_ARGS__)
+
+#define ___pptr0(var) ___pptr1(var, ___zvfree)
+
+#define ___pptr1(var, func) **__attribute__((__cleanup__(func))) var
+
+/**
+ * @fn void zvfree(type ***ppptr);
+ *
+ * @brief Release each element of an array of pointers, releases array memory and sets pointer to the array to `NULL`.
+ *
+ * @param ppptr pointer to the dynamic array of pointers, may be any type
+ */
+#define zvfree(ppptr) ___zfree((void ***)(ppptr))
+
+static inline void ___zvfree(void *ptr)
+{
+	void ***ppptr = ptr;
+
+	foreach (pptr, *ppptr)
+		free(*pptr);
+	free(*ppptr);
+	*ppptr = NULL;
+}
 
 #define func(args, expr)\
 	({ typeof(({ ___apply(___decl, ___narg args) args (expr); })) ___func args { return (expr); } ___func; })
