@@ -44,7 +44,8 @@ void *___rehash(void *old_ptr, struct ___entry_meta *meta, size_t new_cap)
 	for (ssize_t slot = 0; slot < old_len; slot++) {
 		if (___inuse_test(old_ptr, slot)) {
 			const void *entry = ___entry(old_ptr, slot);
-			ssize_t slot = ___lookup(new_ptr, meta, ___key(entry), 0, NULL /* w/o EEXIST */);
+			bool inuse = false; /* w/o EEXIST */
+			ssize_t slot = ___lookup(new_ptr, meta, ___key(entry), 0, &inuse);
 			if (slot == -1) { /* if ENOSPC */
 				free(new_ptr);
 				return old_ptr;
@@ -61,7 +62,7 @@ ssize_t ___insert(void **pptr, struct ___entry_meta *meta, const void *entry, bo
 {
 	void *ptr = *pptr;
 	do {
-		bool inuse;
+		bool inuse = true;
 		ssize_t slot = ___lookup(ptr, meta, ___key(entry),
 					 MIN_CAP /* force rehash */, &inuse);
 		if (slot >= 0) {

@@ -376,7 +376,7 @@ bool ___delete(void **pptr, struct ___entry_meta *meta, void *value_ptr);
  * if the key doesn't exist NULL pointer will be returned.
  */
 #define lookup(pptr, ...) ({\
-	bool inuse_;\
+	bool inuse_ = true;\
 	___typeof_key(pptr) key_ = __VA_ARGS__;\
 	ssize_t slot_ = ___lookup(*(pptr), ___entry_meta(pptr), &key_, 0, &inuse_);\
 	___typed_value_ptr(pptr, slot_, inuse_);\
@@ -401,19 +401,18 @@ static inline ssize_t ___lookup(const void *ptr, const struct ___entry_meta *met
 	if (!cap)
 		return -1;
 
+	bool chk = *inuse_ptr; /* lookup for occupied */
 	ssize_t slot = meta->hash(key_ptr, meta->key_sz) % cap;
 	ssize_t end = (slot + steps) % cap;
 
 	___lookup_inc();
 	do {
 		___lookup_probe_inc();
-		bool inuse = ___inuse_test(ptr, slot);
-		if (inuse_ptr)
-			*inuse_ptr = inuse;
-		if (!inuse)
+		*inuse_ptr = ___inuse_test(ptr, slot);
+		if (!*inuse_ptr)
 			return slot; /* ENOENT */
-		if (inuse_ptr && meta->cmp(___key(___entry(ptr, slot)),
-					   key_ptr, meta->key_sz) == 0)
+		if (chk && meta->cmp(___key(___entry(ptr, slot)),
+				     key_ptr, meta->key_sz) == 0)
 			return slot; /* EEXIST */
 		slot = (slot + 1) % cap;
 	} while (slot != end);
