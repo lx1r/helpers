@@ -312,9 +312,11 @@ void *___rehash(void *old_ptr, struct ___entry_meta *meta, size_t new_cap);
  * @param key associative array index value
  * @param init array value initializer, may be an aggregate initializer list
  *
- * @return Reference to the inserted data in the associative array or
- * NULL if something went wrong. The reference is valid until any method
- * on the associative array is called.
+ * @return Reference to the inserted data in the associative array,
+ * the reference is valid until any associative array method is called.
+ * If the key already exists, a `NULL` pointer is returned.
+ * If there is not enough available memory, `NULL` is returned and
+ * the `errno` is set to `ENOMEM`.
  */
 #define insert(pptr, ...) \
 	___insert_entry(pptr, false, {__VA_ARGS__})
@@ -329,9 +331,10 @@ void *___rehash(void *old_ptr, struct ___entry_meta *meta, size_t new_cap);
  * @param key associative array index value
  * @param init array value initializer, may be an aggregate initializer list
  *
- * @return Reference to the updated data in the associative array or
- * NULL if something went wrong. The reference is valid until any method
- * on the associative array is called.
+ * @return Reference to the updated data in the associative array,
+ * the reference is valid until any associative array method is called.
+ * If there is not enough available memory, `NULL` is returned and
+ * the `errno` is set to `ENOMEM`.
  */
 #define update(pptr, ...) \
 	___insert_entry(pptr, true, {__VA_ARGS__})
@@ -371,9 +374,9 @@ bool ___delete(void **pptr, struct ___entry_meta *meta, void *value_ptr);
  * @param pptr pointer to the associative array
  * @param key associative array key value
  *
- * @return Reference to the data that the `key` is associated with,
+ * @return Reference to the data associated with the `key`,
  * the reference is valid until any associative array method is called,
- * if the key doesn't exist NULL pointer will be returned.
+ * if the key doesn't exist `NULL` pointer is returned.
  */
 #define lookup(pptr, ...) ({\
 	bool inuse_ = true;\
@@ -495,7 +498,7 @@ static inline ssize_t ___lookup(const void *ptr, const struct ___entry_meta *met
  * @param fp output stream
  * @param ... list of values or constants of standard type to print
  *
- * @return The number of characters printed.
+ * @return Number of characters printed.
  */
 #define fprint(fp, ...) ({\
 	char fmt_[___narg(__VA_ARGS__) * ___MAX_PR_FMT + 1];\
@@ -512,7 +515,7 @@ static inline ssize_t ___lookup(const void *ptr, const struct ___entry_meta *met
  *
  * @param ... list of values or constants of standard type to print
  *
- * @return The number of characters printed.
+ * @return Number of characters printed.
  */
 #define print(...) fprint(stdout, ##__VA_ARGS__)
 
@@ -524,7 +527,7 @@ static inline ssize_t ___lookup(const void *ptr, const struct ___entry_meta *met
  * @param fp output stream
  * @param ... list of values or constants of standard type to print
  *
- * @return The number of characters printed.
+ * @return Number of characters printed.
  */
 #define fprintln(fp, ...) ({\
 	char fmt_[___narg(__VA_ARGS__) * ___MAX_PR_FMT + 2];\
@@ -542,7 +545,7 @@ static inline ssize_t ___lookup(const void *ptr, const struct ___entry_meta *met
  *
  * @param ... list of values or constants of standard type to print
  *
- * @return The number of characters printed.
+ * @return Number of characters printed.
  */
 #define println(...) fprintln(stdout, ##__VA_ARGS__)
 
@@ -556,7 +559,7 @@ static inline ssize_t ___lookup(const void *ptr, const struct ___entry_meta *met
  * @param ptr array of values or constants of standard type to print
  * @param len number of elements to output, default is `len()`
  *
- * @return The number of characters printed.
+ * @return Number of characters printed.
  */
 #define fprintv(fp, sep, ptr, ...)\
 	___apply(fprintv, ___narg(__VA_ARGS__))(fp, sep, ptr, ##__VA_ARGS__)
@@ -588,7 +591,7 @@ static inline ssize_t ___lookup(const void *ptr, const struct ___entry_meta *met
  * @param ptr array of values or constants of standard type to print
  * @param len number of elements to output, default is `len()`
  *
- * @return The number of characters printed.
+ * @return Number of characters printed.
  */
 #define printv(sep, ptr, ...) fprintv(stdout, sep, ptr, ##__VA_ARGS__)
 
@@ -603,7 +606,7 @@ static inline ssize_t ___lookup(const void *ptr, const struct ___entry_meta *met
  *
  * @param ... list of values or constants of standard type to join
  *
- * @return The pointer to joined string, should be released by calling `free()`.
+ * @return Pointer to joined string, should be released by calling `free()`.
  */
 #define join(...) ({\
 	char fmt_[___narg(__VA_ARGS__) * ___MAX_PR_FMT + 1];\
@@ -625,7 +628,7 @@ static inline ssize_t ___lookup(const void *ptr, const struct ___entry_meta *met
  * @param ptr array of values or constants of standard type to join
  * @param len number of elements to join, default is `len(ptr)`
  *
- * @return The pointer to joined string, should be released by calling `free()`.
+ * @return Pointer to joined string, should be released by calling `free()`.
  */
 #define joinv(sep, ptr, ...)\
 	___apply(joinv, ___narg(__VA_ARGS__))(sep, ptr, ##__VA_ARGS__)

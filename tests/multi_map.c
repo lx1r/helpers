@@ -2,11 +2,9 @@
 
 typedef entry(const char *, int *) multi_map_t;
 
-int *insert_multi(multi_map_t **mp, const char *key, int val)
+void insert_multi(multi_map_t **mp, const char *key, int val)
 {
-	int **lt = insert(mp, key, NULL);
-	append(lt, val);
-	return *lt;
+	append(lookup(mp, key) ? : insert(mp, key, NULL), val);
 }
 
 int main(void)

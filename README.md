@@ -95,9 +95,11 @@ did not exist, exapands memory usage if necessary.
 * `key` - associative array index value
 * `init` - array value initializer, may be an aggregate initializer list
 
-**Returns:** Reference to the inserted data in the associative array or
-NULL if something went wrong. The reference is valid until any method
-on the associative array is called.
+**Returns:** Reference to the inserted data in the associative array,
+the reference is valid until any associative array method is called.
+If the key already exists, a `NULL` pointer is returned.
+If there is not enough available memory, `NULL` is returned and
+the `errno` is set to `ENOMEM`.
 
 ---
 `vtype *update(entry(ktype, vtype) **pptr, ktype key, vtype init);`
@@ -109,9 +111,10 @@ associative array, exapands memory usage if necessary.
 * `key` - associative array index value
 * `init` - array value initializer, may be an aggregate initializer list
 
-**Returns:** Reference to the updated data in the associative array or
-NULL if something went wrong. The reference is valid until any method
-on the associative array is called.
+**Returns:** Reference to the updated data in the associative array,
+the reference is valid until any associative array method is called.
+If there is not enough available memory, `NULL` is returned and
+the `errno` is set to `ENOMEM`.
 
 ---
 `bool delete(entry(ktype, vtype) **pptr, vtype *ref);`
@@ -134,9 +137,9 @@ Searches a data associated with a key.
 * `pptr` - pointer to the associative array
 * `key` - associative array key value
 
-**Returns:** Reference to the data that the `key` is associated with,
+**Returns:** Reference to the data associated with the `key`,
 the reference is valid until any associative array method is called,
-if the key doesn't exist NULL pointer will be returned.
+if the key doesn't exist `NULL` pointer is returned.
 
 ### Output helpers
 
@@ -148,7 +151,7 @@ Prints a list of values into a stream.
 * `fp` - output stream
 * `...` - list of values or constants of standard type to print
 
-**Returns:** The number of characters printed.
+**Returns:** Number of characters printed.
 
 ---
 `int print(...);`
@@ -157,7 +160,7 @@ Prints a list of values into the standard output stream.
 
 * `...` - list of values or constants of standard type to print
 
-**Returns:** The number of characters printed.
+**Returns:** Number of characters printed.
 
 ---
 `int fprintln(FILE *fp, ...);`
@@ -167,7 +170,7 @@ Prints a line to a stream.
 * `fp` - output stream
 * `...` - list of values or constants of standard type to print
 
-**Returns:** The number of characters printed.
+**Returns:** Number of characters printed.
 
 ---
 `int println(...);`
@@ -176,7 +179,7 @@ Prints a line to the standard output stream.
 
 * `...` - list of values or constants of standard type to print
 
-**Returns:** The number of characters printed.
+**Returns:** Number of characters printed.
 
 ---
 `int fprintv(FILE *fp, const char *sep, type *ptr, size_t len = len(ptr));`
@@ -188,7 +191,7 @@ Print an array to a stream.
 * `ptr` - array of values or constants of standard type to print
 * `len` - number of elements to output, default is `len()`
 
-**Returns:** The number of characters printed.
+**Returns:** Number of characters printed.
 
 ---
 `int printv(const char *sep, type *ptr, size_t len = len(ptr));`
@@ -199,7 +202,7 @@ Print an array to the standard output stream.
 * `ptr` - array of values or constants of standard type to print
 * `len` - number of elements to output, default is `len()`
 
-**Returns:** The number of characters printed.
+**Returns:** Number of characters printed.
 
 ### String conversion
 
@@ -210,7 +213,7 @@ Concatenates a list of values into a single string.
 
 * `...` - list of values or constants of standard type to join
 
-**Returns:** The pointer to joined string, should be released by calling `free()`.
+**Returns:** Pointer to joined string, should be released by calling `free()`.
 
 ---
 `char *joinv(const char *sep, type *ptr, size_t len = len(ptr));`
@@ -221,7 +224,7 @@ Concatenates an array into a single string.
 * `ptr` - array of values or constants of standard type to join
 * `len` - number of elements to join, default is `len(ptr)`
 
-**Returns:** The pointer to joined string, should be released by calling `free()`.
+**Returns:** Pointer to joined string, should be released by calling `free()`.
 
 ### String tokenization
 

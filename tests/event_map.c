@@ -36,7 +36,7 @@ void register_event(void)
 
 	void *saved_ptr = event_map;
 	int *data = insert(&event_map, ev, count);
-	if (*data != count) {
+	if (!data) {
 		println("event ", ev, " already registered");
 		return;
 	}

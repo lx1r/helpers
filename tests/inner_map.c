@@ -5,7 +5,9 @@ typedef entry(const char * /* inner map name */, inner_map_t *) map_t;
 
 int *insert_inner(map_t **map, const char *name, const char *key, int val)
 {
-	inner_map_t **inner_map = insert(map, name, NULL); // expects EEXIST
+	inner_map_t **inner_map = lookup(map, name);
+	if (!inner_map)
+		inner_map = insert(map, name, NULL);
 	return insert(inner_map, key, val);
 }
 

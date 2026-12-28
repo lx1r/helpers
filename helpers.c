@@ -72,7 +72,7 @@ ssize_t ___insert(void **pptr, struct ___entry_meta *meta, const void *entry, bo
 				__builtin_memcpy(___entry(ptr, slot), entry, meta->entry_sz);
 				return slot;
 			}
-			return slot; /* EEXIST */
+			return -1; /* EEXIST */
 		}
 
 		/* if ENOSPC */
