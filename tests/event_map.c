@@ -18,17 +18,9 @@ void dump_events(void)
 		println("slot=", ref - event_map, " ev=", ref->key, " count=", ref->value);
 }
 
+int count = 0;
 double factor;
 double max_factor = 0;
-int count = 0;
-
-void load_factor()
-{
-	count++;
-	factor = (double)count / len(event_map);
-	if (factor > max_factor)
-		max_factor = factor;
-}
 
 void register_event(void)
 {
@@ -40,11 +32,15 @@ void register_event(void)
 		println("event ", ev, " already registered");
 		return;
 	}
-	if (saved_ptr != event_map)
-		println("rehash cap=", len(event_map), " load_factor=", factor);
-	println("registered event ", ev, " count=", *data);
 	append(&event_list, ev);
-	load_factor();
+	println("registered event ", ev, " count=", *data);
+
+	if (saved_ptr != event_map)
+		println("rehashed cap=", len(event_map), " load_factor=", factor);
+
+	factor = (double)++count / len(event_map);
+	if (factor > max_factor)
+		max_factor = factor;
 }
 
 void unregister_event(int ev)
